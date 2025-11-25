@@ -14,8 +14,18 @@ export type MessageBotAvatarProps = HTMLAttributes<HTMLDivElement> & {
   icon?: React.ReactNode;
 };
 
-export const MessageBotAvatar = ({ className, icon = <BotIcon />, ...props }: MessageBotAvatarProps) => (
-  <div {...props} className={cn("", className)}>
+export const MessageBotAvatar = ({
+  className,
+  icon = <BotIcon className="size-5" />,
+  ...props
+}: MessageBotAvatarProps) => (
+  <div
+    {...props}
+    className={cn(
+      "mt-1.5 bg-sidebar-primary aspect-square size-8 flex items-center justify-center rounded-md shrink-0",
+      className
+    )}
+  >
     {icon}
   </div>
 );
@@ -25,13 +35,21 @@ export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
 };
 
-export const Message = ({ className, from, ...props }: MessageProps) => <div className="" {...props} />;
+export const Message = ({ className, from, ...props }: MessageProps) => (
+  <div className={cn("flex flex-col gap-3", from === "user" ? "items-end" : "items-start")} {...props} />
+);
 
 //
 export type MessageContentProps = HTMLAttributes<HTMLDivElement>;
 
 export const MessageContent = ({ children, className, ...props }: MessageContentProps) => (
-  <div className={cn("", className)} {...props}>
+  <div
+    className={cn(
+      "bg-secondary rounded-md px-3 py-1.5 text-primary prose dark:prose-invert break-words whitespace-normal max-w-[85%]",
+      className
+    )}
+    {...props}
+  >
     {children}
   </div>
 );
@@ -41,9 +59,14 @@ export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
-    <Streamdown shikiTheme={["github-dark", "github-dark"]} className={cn("", className)} {...props} />
+    <Streamdown
+      mode="static"
+      shikiTheme={["andromeeda", "andromeeda"]}
+      className={cn("prose dark:prose-invert", className)}
+      {...props}
+    />
   ),
-  (prevProps, nextProps) => prevProps.children === nextProps.children
+  (prev, next) => prev.children === next.children
 );
 
 MessageResponse.displayName = "MessageResponse";
@@ -52,7 +75,13 @@ MessageResponse.displayName = "MessageResponse";
 export type MessageActionsProps = ComponentProps<"div">;
 
 export const MessageActions = ({ className, children, ...props }: MessageActionsProps) => (
-  <div className={cn("", className)} {...props}>
+  <div
+    className={cn(
+      "flex gap-2 items-center text-muted-foreground transition-opacity duration-200 opacity-0 group-hover:opacity-100",
+      className
+    )}
+    {...props}
+  >
     {children}
   </div>
 );
@@ -91,19 +120,6 @@ export const MessageAction = ({
 
   return button;
 };
-
-//
-export type MessageAttachmentsProps = ComponentProps<"div">;
-
-export function MessageAttachments({ children, className, ...props }: MessageAttachmentsProps) {
-  if (!children) return null;
-
-  return (
-    <div className={cn("", className)} {...props}>
-      {children}
-    </div>
-  );
-}
 
 //
 export type MessageAttachmentProps = HTMLAttributes<HTMLDivElement> & {
