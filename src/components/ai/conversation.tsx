@@ -11,7 +11,7 @@ import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 export type ConversationProps = ComponentProps<typeof StickToBottom.Content>;
 
 export const Conversation = ({ className, ...props }: ConversationProps) => (
-  <StickToBottom.Content className={cn("flex flex-col w-full py-12", className)} {...props} />
+  <StickToBottom.Content className={cn("flex flex-col w-full pt-12 pb-40", className)} {...props} />
 );
 
 //
@@ -59,12 +59,12 @@ export const ConversationScrollButton = ({
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
 
   return (
-    <div className="absolute bottom-4 left-1/2 flex w-full max-w-3xl -translate-x-1/2 justify-center px-5">
+    <div className="absolute bottom-40 left-1/2 z-20 flex w-full max-w-3xl -translate-x-1/2 justify-center px-8">
       <Button
         size={size}
         variant={variant}
         className={cn(
-          "h-10 w-10 rounded-full transition-all duration-150 ease-out shadow-sm",
+          "h-10 w-10 rounded-full transition-all duration-150 ease-out shadow-sm !bg-input",
           !isAtBottom ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-95 opacity-0",
           className
         )}

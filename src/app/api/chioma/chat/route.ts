@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import * as api from "@/lib/server/api";
 import { openai } from "@ai-sdk/openai";
 import { auth } from "@clerk/nextjs/server";
@@ -30,11 +30,11 @@ export const POST = withErrorHandler(async (req: Request) => {
   const history = await db.query.Message.findMany({
     limit: 20,
     columns: { message: true },
-    orderBy: asc(Message.createdAt),
+    orderBy: desc(Message.createdAt),
     where: eq(Message.userId, clerk.userId),
   });
 
-  const messages = history.map((h) => h.message);
+  const messages = history.map((h) => h.message).reverse();
 
   const result = streamText({
     model: openai("gpt-4o"),
