@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { Fragment } from "react";
 import AIChat from "@/components/ai/chat";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/server/db/drizzle";

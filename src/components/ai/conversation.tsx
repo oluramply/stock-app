@@ -11,7 +11,7 @@ import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 export type ConversationProps = ComponentProps<typeof StickToBottom.Content>;
 
 export const Conversation = ({ className, ...props }: ConversationProps) => (
-  <StickToBottom.Content className={cn("flex flex-col w-full pt-12 pb-40", className)} {...props} />
+  <StickToBottom.Content className={cn("flex flex-col w-full pt-2 pb-40", className)} {...props} />
 );
 
 //

@@ -12,7 +12,7 @@ const Container = ({ className, ...props }: ContainerProps) => {
       role="log"
       resize="smooth"
       initial="instant"
-      className={cn("relative h-svh w-full overflow-hidden", className)}
+      className={cn("relative h-[calc(100svh-64px)] w-full overflow-hidden", className)}
       {...props}
     />
   );
