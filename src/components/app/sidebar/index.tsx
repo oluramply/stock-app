@@ -5,6 +5,7 @@ import * as React from "react";
 import NavUser from "./nav-user";
 import NavMain from "./nav-main";
 import { Bot } from "lucide-react";
+import NavProduct from "./nav-product";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "@/components/ui/sidebar";
 
 const data = {
@@ -35,6 +36,7 @@ const AppSidebar = ({ className, ...props }: React.ComponentProps<typeof Sidebar
         <Header />
       </SidebarHeader>
       <SidebarContent>
+        <NavProduct />
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
