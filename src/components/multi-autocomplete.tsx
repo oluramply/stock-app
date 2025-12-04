@@ -20,6 +20,13 @@ type MultiAutoCompleteProps = {
   placeholder?: string;
   emptyMessage?: string;
   onValueChange?: (value: Option[]) => void;
+  /**
+   * Optional callback invoked when the user explicitly chooses to create
+   * a new option from their free‑text input. The callback is responsible
+   * for returning the created option (and optionally updating any parent
+   * state such as the options list).
+   */
+  onCreateOption?: (label: string) => Promise<Option> | Option;
 };
 
 export const MultiAutoComplete = ({
@@ -31,6 +38,7 @@ export const MultiAutoComplete = ({
   onValueChange,
   isLoading = false,
   emptyMessage = "No options",
+  onCreateOption,
 }: MultiAutoCompleteProps) => {
   const [isOpen, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,6 +49,26 @@ export const MultiAutoComplete = ({
     if (!value) return;
     setSelected(value);
   }, [value]);
+
+  // Helper to create a new option when requested by the user.
+  const handleCreate = useCallback(
+    async (labelToCreate: string) => {
+      if (!onCreateOption) return;
+
+      const created = await onCreateOption(labelToCreate);
+      const isAlreadySelected = selected.some((opt) => opt.value === created.value);
+      if (isAlreadySelected) {
+        setInputValue("");
+        return;
+      }
+
+      const newSelected = [...selected, created];
+      setSelected(newSelected);
+      onValueChange?.(newSelected);
+      setInputValue("");
+    },
+    [onCreateOption, onValueChange, selected]
+  );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -63,6 +91,7 @@ export const MultiAutoComplete = ({
         const trimmedValue = input.value.trim();
         if (!trimmedValue) return;
 
+        // 1) Try to match a single existing option by label.
         const optionToSelect = options.find((option) => option.label.toLowerCase() === trimmedValue.toLowerCase());
 
         if (optionToSelect) {
@@ -76,32 +105,40 @@ export const MultiAutoComplete = ({
           return;
         }
 
+        // 2) If the value contains commas, try to match multiple existing options.
         const hasCommaSeparatedValues = trimmedValue.includes(",");
-        if (!hasCommaSeparatedValues) return;
+        if (hasCommaSeparatedValues) {
+          const values = trimmedValue
+            .split(",")
+            .map((v) => v.trim())
+            .filter(Boolean);
+          const newOptions: Option[] = [];
 
-        const values = trimmedValue
-          .split(",")
-          .map((v) => v.trim())
-          .filter(Boolean);
-        const newOptions: Option[] = [];
+          values.forEach((val) => {
+            const optionToAdd = options.find((opt) => opt.label.toLowerCase() === val.toLowerCase());
+            if (!optionToAdd) return;
 
-        values.forEach((val) => {
-          const optionToAdd = options.find((opt) => opt.label.toLowerCase() === val.toLowerCase());
-          if (!optionToAdd) return;
+            const isOptionAlreadySelected = selected.some((opt) => opt.value === optionToAdd.value);
+            const isOptionInNewOptions = newOptions.some((opt) => opt.value === optionToAdd.value);
+            if (isOptionAlreadySelected || isOptionInNewOptions) return;
 
-          const isOptionAlreadySelected = selected.some((opt) => opt.value === optionToAdd.value);
-          const isOptionInNewOptions = newOptions.some((opt) => opt.value === optionToAdd.value);
-          if (isOptionAlreadySelected || isOptionInNewOptions) return;
+            newOptions.push(optionToAdd);
+          });
 
-          newOptions.push(optionToAdd);
-        });
+          if (newOptions.length === 0) return;
 
-        if (newOptions.length === 0) return;
+          const newSelected = [...selected, ...newOptions];
+          setSelected(newSelected);
+          onValueChange?.(newSelected);
+          setInputValue("");
+          return;
+        }
 
-        const newSelected = [...selected, ...newOptions];
-        setSelected(newSelected);
-        onValueChange?.(newSelected);
-        setInputValue("");
+        // 3) No existing option matched and no commas – fall back to creating
+        // a brand new option if the parent has provided a creator.
+        if (onCreateOption) {
+          void handleCreate(trimmedValue);
+        }
         return;
       }
 
@@ -114,7 +151,7 @@ export const MultiAutoComplete = ({
         onValueChange?.(newSelected);
       }
     },
-    [isOpen, options, onValueChange, selected]
+    [isOpen, options, onValueChange, selected, onCreateOption, handleCreate]
   );
 
   const handleSelectOption = useCallback(
@@ -152,7 +189,7 @@ export const MultiAutoComplete = ({
   };
 
   return (
-    <div className="grid w-full items-center gap-2">
+    <div className="grid w-full items-center gap-2 !capitalize">
       <Hidden display={hasLabel}>
         <Label className="text-sm font-medium" onClick={() => inputRef.current?.focus()}>
           {label}
@@ -165,6 +202,7 @@ export const MultiAutoComplete = ({
             ref={inputRef}
             value={inputValue}
             disabled={disabled}
+            className="!capitalize"
             placeholder={placeholder}
             onBlur={() => setOpen(false)}
             onFocus={() => setOpen(true)}
@@ -231,7 +269,18 @@ export const MultiAutoComplete = ({
                     <Hidden display={hasInputValue}>
                       <Fragment>
                         <PlusIcon className="w-4" />
-                        <span>Create "{inputValue}"</span>
+                        <button
+                          type="button"
+                          className="text-left flex-1"
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (!onCreateOption) return;
+                            void handleCreate(inputValue);
+                          }}
+                        >
+                          Create "{inputValue}"
+                        </button>
                       </Fragment>
                     </Hidden>
                     <Hidden display={!hasInputValue}>{emptyMessage}</Hidden>

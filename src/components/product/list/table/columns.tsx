@@ -1,14 +1,16 @@
 import { ColumnDef } from "@tanstack/react-table";
 
-export type Payment = {
-  id: string;
-  amount: number;
-  status: "pending" | "processing" | "success" | "failed";
-  email: string;
+// Simple view-model for the product list table.
+// This keeps the table decoupled from the full database schema shape.
+export type ProductRow = {
+  id: number;
+  name: string;
+  stock: number | null;
+  price: number | null;
 };
 
-export const columns: ColumnDef<Payment>[] = [
-  { header: "Status", accessorKey: "status" },
-  { header: "Email", accessorKey: "email" },
-  { header: "Amount", accessorKey: "amount" },
+export const columns: ColumnDef<ProductRow>[] = [
+  { header: "Name", accessorKey: "name" },
+  { header: "Stock", accessorKey: "stock" },
+  { header: "Price", accessorKey: "price" },
 ];

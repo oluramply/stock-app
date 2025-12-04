@@ -20,6 +20,13 @@ type AutoCompleteProps = {
   placeholder?: string;
   emptyMessage?: string;
   onValueChange?: (value: Option) => void;
+  /**
+   * Optional callback invoked when the user explicitly chooses to create
+   * a new option (e.g. pressing Enter on a non‑existing value or clicking "Create").
+   * The callback is responsible for returning the created option (and optionally
+   * updating any parent state such as the options list).
+   */
+  onCreateOption?: (label: string) => Promise<Option> | Option;
 };
 
 export const AutoComplete = ({
@@ -31,6 +38,7 @@ export const AutoComplete = ({
   onValueChange,
   isLoading = false,
   emptyMessage = "No options",
+  onCreateOption,
 }: AutoCompleteProps) => {
   const [isOpen, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +50,24 @@ export const AutoComplete = ({
     setSelected(value);
     setInputValue(value.label);
   }, [value]);
+
+  // Helper to create a new option when requested by the user.
+  const handleCreate = useCallback(
+    async (labelToCreate: string) => {
+      if (!onCreateOption) return;
+
+      const created = await onCreateOption(labelToCreate);
+      setSelected(created);
+      setInputValue(created.label);
+      onValueChange?.(created);
+
+      // Blur the input once we have created and selected the new option.
+      setTimeout(() => {
+        inputRef?.current?.blur();
+      }, 0);
+    },
+    [onCreateOption, onValueChange]
+  );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -63,10 +89,18 @@ export const AutoComplete = ({
         if (optionToSelect) {
           setSelected(optionToSelect);
           onValueChange?.(optionToSelect);
+          return;
+        }
+
+        // If the user presses Enter with a non‑existing value and creation
+        // is supported, delegate to the onCreateOption callback.
+        if (onCreateOption) {
+          event.preventDefault();
+          void handleCreate(input.value);
         }
       }
     },
-    [isOpen, options, onValueChange]
+    [isOpen, options, onValueChange, onCreateOption, handleCreate]
   );
 
   const handleBlur = useCallback(() => {
@@ -99,7 +133,7 @@ export const AutoComplete = ({
   };
 
   return (
-    <div className="grid w-full items-center gap-2">
+    <div className="grid w-full items-center gap-2 !capitalize">
       <Hidden display={hasLabel}>
         <Label className="text-sm font-medium" onClick={() => inputRef.current?.focus()}>
           {label}
@@ -113,6 +147,7 @@ export const AutoComplete = ({
             value={inputValue}
             onBlur={handleBlur}
             disabled={disabled}
+            className="!capitalize"
             placeholder={placeholder}
             onFocus={() => setOpen(true)}
             onValueChange={showLoading ? undefined : setInputValue}
@@ -150,7 +185,7 @@ export const AutoComplete = ({
                           event.stopPropagation();
                         }}
                         onSelect={() => handleSelectOption(option)}
-                        className={cn("flex w-full items-center gap-2", needsPadding ? "pl-8" : null)}
+                        className={cn("flex w-full items-center gap-2 !capitalize", needsPadding ? "pl-8" : null)}
                       >
                         <Hidden display={isSelected}>
                           <Check className="w-4" />
@@ -168,7 +203,20 @@ export const AutoComplete = ({
                     <Hidden display={hasInputValue}>
                       <Fragment>
                         <PlusIcon className="w-4" />
-                        <span>Create "{inputValue}"</span>
+                        <button
+                          type="button"
+                          className="text-left flex-1"
+                          // Use mousedown to prevent the input from blurring
+                          // before we can trigger creation.
+                          onMouseDown={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (!onCreateOption) return;
+                            void handleCreate(inputValue);
+                          }}
+                        >
+                          Create "{inputValue}"
+                        </button>
                       </Fragment>
                     </Hidden>
                     <Hidden display={!hasInputValue}>{emptyMessage}</Hidden>
